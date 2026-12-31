@@ -41,6 +41,17 @@ test("A Dorian and D Mixolydian under both rules", () => {
 	assert.ok(dmix.length > 0);
 });
 
+test("E Dorian with minor always on la", () => {
+	const opts: SolfaOptions = { ...OPTS, tonicRule: "la-minor", octaveMarks: false };
+	const sing = (abc: string) => syllables(parseTune(`X:1\nL:1/8\n${abc}\n`)!.notes, opts);
+	const scale = ["la", "ti", "do", "re", "mi", "fi", "so", "la"];
+	assert.deepEqual(sing("K:Edor\nEFGA Bcde|"), scale);
+	assert.deepEqual(sing("K:Em ^c\nEFGA Bcde|"), scale); // the same notes, spelled another way
+	assert.deepEqual(sing("K:Edor\n=c^d|"), ["fa", "si"]); // accidentals: natural sixth, leading note
+	// A change from E Dorian to D major goes back to do on D.
+	assert.deepEqual(sing("K:Edor\nEG|[K:D]DF|"), ["la", "do", "do", "mi"]);
+});
+
 // Every fixture: render the generated ABC with abcjs and check that the sol-fa verse
 // lands on the right notes, with no syllables left over or missing.
 for (const name of readdirSync(new URL("./fixtures/", import.meta.url)).filter((f) => f.endsWith(".abc"))) {

@@ -10,6 +10,7 @@ import { musicLineEnds, syllables, withSolfa, type SolfaOptions } from "./lyrics
 import { defaultGrouping, parseGrouping, type Grouping } from "./rhythmTable.ts";
 import { groupBeats, stickLines, stickSpace, withStickSpace } from "./stick.ts";
 import { addSticksToStaff, staffNoteElements, toDom } from "./overlay.ts";
+import { homeChoices, type HomeChoice, type TonicRule } from "./solfa.ts";
 import { SPEEDS, TunePlayer, type PlayState } from "./playback.ts";
 
 const LABELS: Record<LayerName, string> = { staff: "Staff", solfa: "Sol-fa", sticks: "Rhythm" };
@@ -18,6 +19,7 @@ const PLAY_LABELS: Record<PlayState, string> = { stopped: "\u25B6 Play", loading
 export class AbcSolfaBlock extends MarkdownRenderChild {
 	// Buttons pressed on this block; they win over the fence line and the settings.
 	private clicked: Partial<Layers> = {};
+	private clickedRule: TonicRule | null = null; // picked in this block's home note menu
 	// Kept across redraws, so toggling a layer does not stop the tune.
 	private player = new TunePlayer((state, error) => this.showPlayState(state, error));
 	private playBtn: HTMLButtonElement | null = null;
@@ -106,6 +108,12 @@ export class AbcSolfaBlock extends MarkdownRenderChild {
 				this.render();
 			});
 		}
+		// What the home note is sung as; filled in once the tune's key is known.
+		const homeMenu = header.createEl("select", {
+			cls: "dropdown abc-solfa-home",
+			attr: { "aria-label": "Home note in sol-fa", title: "Home note in sol-fa" },
+		});
+		homeMenu.toggle(false);
 		// Size of the sol-fa and sticks, for every block.
 		for (const [label, step, name] of [["\u2212", -1, "Smaller"], ["+", 1, "Larger"]] as const) {
 			const next = stepSize(settings.size, step);
@@ -122,15 +130,23 @@ export class AbcSolfaBlock extends MarkdownRenderChild {
 		this.showPlayState(this.player.state);
 
 		const body = el.createDiv({ cls: "abc-solfa-body" });
-		const solfaOpts: SolfaOptions = {
-			tonicRule: settings.tonicRule,
-			style: settings.syllableStyle,
-			octaveMarks: settings.octaveMarks,
-		};
 		this.noteEls = [];
 		this.noteAt.clear();
 		try {
 			const tune = parseTune(this.source);
+			const choices = homeChoices(tune?.notes.map((n) => n.key) ?? []);
+			const solfaOpts: SolfaOptions = {
+				tonicRule: this.tonicRule(choices),
+				style: settings.syllableStyle,
+				octaveMarks: settings.octaveMarks,
+			};
+			if (layers.solfa) {
+				this.fillHomeMenu(homeMenu, choices, solfaOpts.tonicRule);
+				const home = this.fence.home;
+				if (tune?.notes.length && home && choices.length && !choices.some((c) => c.syllable === home)) {
+					body.createDiv({ cls: "abc-solfa-note", text: `home=${home} does not suit this tune's key. It can be ${choices.map((c) => c.syllable).join(", ")}.` });
+				}
+			}
 			tune?.notes.forEach((n, i) => this.noteAt.set(n.startChar, i));
 			const staffEls = layers.staff ? this.renderStaff(body, tune, layers, solfaOpts) : [];
 			if (!layers.staff) this.renderWithoutStaff(body, tune, layers, solfaOpts);
@@ -144,6 +160,25 @@ export class AbcSolfaBlock extends MarkdownRenderChild {
 			body.empty();
 			body.createDiv({ cls: "abc-solfa-error", text: `Could not render this tune: ${e instanceof Error ? e.message : String(e)}` });
 		}
+	}
+
+	// This block's menu, then the fence line's home=, then the settings.
+	private tonicRule(choices: HomeChoice[]): TonicRule {
+		return this.clickedRule
+			?? choices.find((c) => c.syllable === this.fence.home)?.rule
+			?? this.getSettings().tonicRule;
+	}
+
+	private fillHomeMenu(menu: HTMLSelectElement, choices: HomeChoice[], rule: TonicRule) {
+		if (!choices.length) return;
+		for (const c of choices) menu.createEl("option", { text: c.label, value: c.rule });
+		// In a minor tune la-minor gives the same as key-signature, so only the latter is listed.
+		menu.value = choices.some((c) => c.rule === rule) ? rule : "key-signature";
+		menu.toggle(true);
+		menu.addEventListener("change", () => {
+			this.clickedRule = menu.value as TonicRule;
+			this.render();
+		});
 	}
 
 	private play() {

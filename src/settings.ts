@@ -128,10 +128,11 @@ export class AbcSolfaSettingTab extends PluginSettingTab {
 		new Setting(containerEl).setHeading().setName("Sol-fa");
 		new Setting(containerEl)
 			.setName("Where do sits")
-			.setDesc("Key signature: do is the major tonic of the key signature, so minor tunes are la-based, Dorian tunes re-based and Mixolydian tunes so-based (Kodály practice). Home note: do is always the tune's home note, with altered syllables such as me and ta.")
+			.setDesc("Key signature: do is the major tonic of the key signature, so minor tunes are la-based, Dorian tunes re-based and Mixolydian tunes so-based (Kodály practice). Key signature, minor always on la: the same, but Dorian and other minor-sounding modes are la-based too, so a tune in E Dorian has E as la and C sharp as fi. Home note: do is always the tune's home note, with altered syllables such as me and ta. The menu above a tune changes this for that tune alone.")
 			.addDropdown((d) =>
 				d
 					.addOption("key-signature", "Key signature")
+					.addOption("la-minor", "Key signature, minor always on la")
 					.addOption("mode-final", "Home note")
 					.setValue(s.tonicRule)
 					.onChange((v) => this.save(() => (s.tonicRule = v as TonicRule))),

@@ -37,7 +37,7 @@ export default class AbcSolfaPlugin extends Plugin {
 	// Obsidian passes only the block body, so read the fence line from the note text.
 	private fenceOptions(el: HTMLElement, ctx: MarkdownPostProcessorContext): FenceOptions {
 		const info = ctx.getSectionInfo(el);
-		if (!info) return { layers: {}, group: null, tempo: null };
+		if (!info) return { layers: {}, group: null, tempo: null, home: null };
 		const line = info.text.split("\n")[info.lineStart] ?? "";
 		return parseFenceOptions(line);
 	}

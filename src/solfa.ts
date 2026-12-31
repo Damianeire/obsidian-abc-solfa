@@ -1,6 +1,6 @@
 // Pitch to sol-fa syllable. Pure functions, no abcjs or Obsidian imports.
 
-export type TonicRule = "key-signature" | "mode-final";
+export type TonicRule = "key-signature" | "la-minor" | "mode-final";
 export type SyllableStyle = "full" | "letters";
 
 export interface KeyInfo {
@@ -16,9 +16,12 @@ const NATURAL: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B:
 const DIATONIC: Record<number, string> = { 0: "do", 2: "re", 4: "mi", 5: "fa", 7: "so", 9: "la", 11: "ti" };
 const RAISED: Record<number, string> = { 1: "di", 3: "ri", 6: "fi", 8: "si", 10: "li" };
 const LOWERED: Record<number, string> = { 1: "ra", 3: "me", 6: "se", 8: "le", 10: "ta" };
-// Chromatic notes that belong to the key signature (only under the mode-final rule),
-// named the way they usually are in modal sol-fa: Dorian me and ta, Lydian fi, and so on.
+// Chromatic notes that belong to the key signature (under the mode-final and la-minor rules),
+// named the way they usually are in modal sol-fa: Dorian me and ta (or fi when la-based), Lydian fi, and so on.
 const MODAL: Record<number, string> = { 1: "ra", 3: "me", 6: "fi", 8: "le", 10: "ta" };
+
+// abcjs modes with a minor third above the home note.
+const MINOR_MODES = ["m", "Dor", "Phr", "Loc"];
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 
@@ -38,10 +41,14 @@ export function naturalSemitones(letter: string): number {
 
 // Pitch class (0 = C) that is sung as do.
 // key-signature: do is the major tonic of the key signature, so Am and Em are la-based,
-// Ador is re-based and Dmix is so-based. mode-final: do is the tune's home note.
+// Ador is re-based and Dmix is so-based. la-minor: the same, except that the home note of
+// every minor mode is la, so Ador is la-based with fi for its F sharp. mode-final: do is
+// the tune's home note.
 export function doPitchClass(key: KeyInfo, rule: TonicRule): number {
-	if (rule === "mode-final" && key.root in NATURAL) {
-		return mod12(NATURAL[key.root] + (key.acc === "#" ? 1 : key.acc === "b" ? -1 : 0));
+	if (key.root in NATURAL) {
+		const home = NATURAL[key.root] + (key.acc === "#" ? 1 : key.acc === "b" ? -1 : 0);
+		if (rule === "mode-final") return mod12(home);
+		if (rule === "la-minor" && MINOR_MODES.includes(key.mode)) return mod12(home + 3);
 	}
 	let sharps = 0, flats = 0;
 	for (const a of key.accidentals) {
@@ -52,6 +59,33 @@ export function doPitchClass(key: KeyInfo, rule: TonicRule): number {
 	if (flats && !sharps) return mod12(5 * flats);
 	// No sharps or flats (C major and its modes, K:none), or an unusual mixed signature.
 	return 0;
+}
+
+export interface HomeChoice {
+	rule: TonicRule;
+	syllable: string; // what the home note is sung as, such as "la"
+	label: string; // "E is la"
+}
+
+const RULES: TonicRule[] = ["key-signature", "la-minor", "mode-final"];
+
+// The different ways the tune's home note can be sung: re, la or do for E Dorian, la or
+// do for E minor. Empty when every rule gives the same do, as in a major tune. In a tune
+// that changes key, the key with the most choices stands for the tune.
+export function homeChoices(keys: KeyInfo[]): HomeChoice[] {
+	let best: HomeChoice[] = [];
+	for (const key of new Set(keys)) {
+		if (!(key.root in NATURAL)) continue;
+		const home = doPitchClass(key, "mode-final");
+		const name = key.root + (key.acc === "#" ? "\u266F" : key.acc === "b" ? "\u266D" : "");
+		const choices: HomeChoice[] = [];
+		for (const rule of RULES) {
+			const s = syllable(home, doPitchClass(key, rule), 0);
+			if (!choices.some((c) => c.syllable === s)) choices.push({ rule, syllable: s, label: `${name} is ${s}` });
+		}
+		if (choices.length > 1 && choices.length > best.length) best = choices;
+	}
+	return best;
 }
 
 // inflection: +1 when an accidental raises the note above the key signature,

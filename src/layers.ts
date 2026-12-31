@@ -42,12 +42,21 @@ export function parseTempo(fenceLine: string): number | null {
 	return v >= 20 && v <= 400 ? v : null;
 }
 
+// What the home note is sung as, set on the fence line, such as home=la. Whether it suits
+// the tune's key is checked against solfa.homeChoices().
+export function parseHome(fenceLine: string): string | null {
+	const rest = fenceLine.replace(/^\s*(`{3,}|~{3,})\s*\S*/, "");
+	const v = rest.match(/(?:^|\s)home\s*=\s*([a-z]+)(?=\s|$)/i)?.[1].toLowerCase();
+	return v === "sol" ? "so" : v ?? null;
+}
+
 export interface FenceOptions {
 	layers: Partial<Layers>;
 	group: string | null;
 	tempo: number | null;
+	home: string | null;
 }
 
 export function parseFenceOptions(fenceLine: string): FenceOptions {
-	return { layers: parseFence(fenceLine), group: parseGroup(fenceLine), tempo: parseTempo(fenceLine) };
+	return { layers: parseFence(fenceLine), group: parseGroup(fenceLine), tempo: parseTempo(fenceLine), home: parseHome(fenceLine) };
 }

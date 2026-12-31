@@ -169,11 +169,15 @@
 }
 
 /* Play and its speed sit apart from the layer toggles. */
-.abc-solfa-block select.abc-solfa-speed {
+.abc-solfa-block select.abc-solfa-speed,
+.abc-solfa-block select.abc-solfa-home {
 	font-size: var(--font-ui-smaller);
 	height: auto;
 	padding-top: var(--size-2-1);
 	padding-bottom: var(--size-2-1);
+}
+
+.abc-solfa-block select.abc-solfa-speed {
 	margin-right: auto;
 }
 

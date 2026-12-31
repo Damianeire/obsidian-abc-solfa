@@ -26,7 +26,7 @@ Each block has buttons for Staff, Sol-fa and Rhythm. A button changes that block
 ```abc-solfa solfa=off
 ````
 
-Options are `staff`, `solfa` and `sticks` (or `rhythm`), each `on` or `off`, `group=` for the beat grouping (see Beat grouping below) and `tempo=` for the playing speed (see Playback). Anything not set on the fence uses the plugin settings.
+Options are `staff`, `solfa` and `sticks` (or `rhythm`), each `on` or `off`, `group=` for the beat grouping (see Beat grouping below) and `tempo=` for the playing speed (see Playback). `home=` sets what the home note is sung as (see Sol-fa). Anything not set on the fence uses the plugin settings.
 
 With the staff off, the sticks and sol-fa are laid out on their own, bar by bar, with the tune's line breaks.
 
@@ -56,7 +56,16 @@ By default the tune is drawn as black ink on cream paper (the cream thesession.o
 
 ## Sol-fa
 
-Movable do. By default do is the major tonic of the key signature, as in Kodály teaching: minor tunes are la-based, Dorian tunes re-based and Mixolydian tunes so-based. In the settings you can put do on the tune's home note instead.
+Movable do. By default do is the major tonic of the key signature, as in Kodály teaching: minor tunes are la-based, Dorian tunes re-based and Mixolydian tunes so-based. "Where do sits" in the settings has two other choices:
+
+- Key signature, minor always on la: Dorian and other minor-sounding modes are la-based too, like ordinary minor tunes. In E Dorian, E is la and the C sharp is fi. Major and Mixolydian tunes do not change.
+- Home note: do is always the tune's home note, with altered syllables such as me and ta.
+
+The setting applies to every tune. To change one tune, use the menu next to the Staff, Sol-fa and Rhythm buttons, which says what the home note is sung as: "E is re", "E is la" or "E is do" for a tune in E Dorian. It lists only the choices that differ for the tune's key, so major tunes have no menu, and it lasts until the note is reloaded. To keep the choice, add `home=` to the fence line:
+
+````
+```abc-solfa home=la
+````
 
 Accidentals use chromatic syllables: raised notes take di, ri, fi, si, li and lowered notes take ra, me, se, le, ta (lowered ti is ta, as in British Kodály practice). An accidental lasts to the end of the bar.
 

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { doPitchClass, octaveMark, referenceDo, syllable, toLetters, type KeyInfo } from "../src/solfa.ts";
+import { doPitchClass, homeChoices, octaveMark, referenceDo, syllable, toLetters, type KeyInfo } from "../src/solfa.ts";
 
 const key = (root: string, mode: string, accs: [string, string][], acc: "" | "#" | "b" = ""): KeyInfo => ({
 	root, acc, mode, accidentals: accs.map(([note, a]) => ({ note, acc: a })),
@@ -25,6 +25,31 @@ test("do on the home note follows the root of the key", () => {
 	assert.equal(doPitchClass(Ador, "mode-final"), 9);
 	assert.equal(doPitchClass(Dmix, "mode-final"), 2);
 	assert.equal(doPitchClass(Bb, "mode-final"), 10);
+});
+
+test("minor always on la moves the minor modes only", () => {
+	const Edor = key("E", "Dor", [["F", "sharp"], ["C", "sharp"]]);
+	const Fsdor = key("F", "Dor", [["F", "sharp"], ["C", "sharp"], ["G", "sharp"], ["D", "sharp"]], "#");
+	const Ephr = key("E", "Phr", []);
+	assert.equal(doPitchClass(Edor, "la-minor"), 7); // E is la, so G is do
+	assert.equal(doPitchClass(Fsdor, "la-minor"), 9);
+	assert.equal(doPitchClass(Ephr, "la-minor"), 7);
+	for (const k of [D, Am, Em, Dmix, Bb]) {
+		assert.equal(doPitchClass(k, "la-minor"), doPitchClass(k, "key-signature"));
+	}
+});
+
+test("home note choices are the ones that differ for the key", () => {
+	const Edor = key("E", "Dor", [["F", "sharp"], ["C", "sharp"]]);
+	const Bbm = key("B", "m", ["B", "E", "A", "D", "G"].map((n) => [n, "flat"]), "b");
+	const labels = (...keys: KeyInfo[]) => homeChoices(keys).map((c) => c.label);
+	assert.deepEqual(labels(Edor), ["E is re", "E is la", "E is do"]);
+	assert.deepEqual(homeChoices([Edor]).map((c) => c.rule), ["key-signature", "la-minor", "mode-final"]);
+	assert.deepEqual(labels(Bbm), ["B\u266D is la", "B\u266D is do"]);
+	assert.deepEqual(labels(Dmix), ["D is so", "D is do"]);
+	assert.deepEqual(labels(D), []);
+	assert.deepEqual(labels(key("none", "", [])), []);
+	assert.deepEqual(labels(D, Em, Edor), ["E is re", "E is la", "E is do"]); // key changes
 });
 
 test("diatonic syllables", () => {
